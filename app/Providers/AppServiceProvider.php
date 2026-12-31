@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use Illuminate\Support\ServiceProvider;
-use Inertia\Inertia;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -20,9 +19,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        Inertia::share('flash', fn () => [
-            'status' => session('status'),
-            'error' => session('error'),
-        ]);
+        // Shared Inertia props (flash & validation errors) are provided by
+        // App\Http\Middleware\HandleInertiaRequests.
     }
 }

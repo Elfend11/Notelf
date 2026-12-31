@@ -36,14 +36,18 @@ const activeTaskList = computed(() =>
   props.activeTasks && props.activeTasks.length ? props.activeTasks : props.pendingTasks
 );
 
+// Kartu Fokus Hari Ini menampilkan satu tugas prioritas teratas saja,
+// daftar lengkapnya tersedia di section "Deadline & Tugas Aktif".
+const focusTask = computed(() => activeTaskList.value[0] ?? null);
+
 function openLog(task) {
   selectedTask.value = task;
   logModalOpen.value = true;
 }
 
 function continueTask() {
-  if (activeTaskList.value.length > 0) {
-    openLog(activeTaskList.value[0]);
+  if (focusTask.value) {
+    openLog(focusTask.value);
   } else {
     taskModalOpen.value = true;
   }
@@ -51,6 +55,25 @@ function continueTask() {
 
 function dateOnly(value) {
   return value ? String(value).slice(0, 10) : '';
+}
+
+function taskHref(task) {
+  const title = String(task?.title ?? '').trim();
+  return title ? `/tasks?q=${encodeURIComponent(title)}` : '/tasks';
+}
+
+function isOverdue(task) {
+  const deadline = dateOnly(task?.deadline);
+  if (!deadline || task?.status === 'selesai') return false;
+
+  const now = new Date();
+  const today = [
+    now.getFullYear(),
+    String(now.getMonth() + 1).padStart(2, '0'),
+    String(now.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return deadline < today;
 }
 
 function taskPriority(task) {
@@ -126,37 +149,40 @@ function taskPriority(task) {
             </div>
           </div>
 
-          <div v-if="activeTaskList.length > 0" class="focus-task-list">
-            <div v-for="task in activeTaskList" :key="task.id" class="focus-task">
+          <div v-if="focusTask" class="focus-task-list">
+            <div class="focus-task">
               <div class="focus-task-main">
-                <div class="focus-task-title">{{ task.title }}</div>
+                <Link class="focus-task-title" :href="taskHref(focusTask)">{{ focusTask.title }}</Link>
                 <div class="focus-task-meta">
-                  {{ task.course_name }} · <span class="font-mono">{{ dateOnly(task.deadline) }}</span> ·
-                  <StatusBadge :status="task.status" />
+                  <span>{{ focusTask.course_name }}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>
+                    Tenggat:
+                    <span class="font-mono" :class="{ 'is-overdue': isOverdue(focusTask) }">
+                      {{ dateOnly(focusTask.deadline) }}
+                    </span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <StatusBadge :status="focusTask.status" />
                 </div>
                 <ProgressBar
-                  :value="task.progress"
+                  :value="focusTask.progress"
                   label="Progres"
-                  :status="task.status"
+                  :status="focusTask.status"
                   class="focus-task-progress"
                 />
               </div>
             </div>
           </div>
 
-          <EmptyState
-            v-else
-            title="Belum ada tugas aktif"
-            description="Tambahkan tugas untuk melanjutkan fokus hari ini."
-          >
-            <button type="button" class="btn btn-secondary" @click="taskModalOpen = true">
-              + Tugas
-            </button>
-          </EmptyState>
+          <div v-else class="focus-empty">
+            <p class="focus-empty-title">Belum ada tugas aktif</p>
+            <p class="focus-empty-desc">Tambahkan tugas untuk melanjutkan fokus hari ini.</p>
+          </div>
 
           <div class="focus-actions">
             <button type="button" class="btn btn-secondary" @click="continueTask">
-              Lanjutkan Tugas
+              {{ focusTask ? 'Lanjutkan Tugas' : 'Tambah Tugas' }}
             </button>
             <Link href="/recap" class="btn btn-secondary">Lihat Rekap Bulanan</Link>
           </div>
@@ -182,12 +208,23 @@ function taskPriority(task) {
           <div v-else class="task-list">
             <article class="task-card" v-for="task in activeTaskList" :key="task.id">
               <div class="task-card-header">
-                <Link class="task-card-title" :href="`/tasks`">{{ task.title }}</Link>
-                <StatusBadge :status="task.status" />
+                <Link class="task-card-title" :href="taskHref(task)">{{ task.title }}</Link>
+                <div class="task-card-badges">
+                  <span v-if="isOverdue(task)" class="badge badge-danger">Terlambat</span>
+                  <StatusBadge :status="task.status" />
+                </div>
               </div>
               <div class="task-card-meta">
-                {{ task.course_name }} · <span class="font-mono">{{ dateOnly(task.deadline) }}</span> ·
-                Prioritas: {{ taskPriority(task) }}
+                <span>{{ task.course_name }}</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  Tenggat:
+                  <span class="font-mono" :class="{ 'is-overdue': isOverdue(task) }">
+                    {{ dateOnly(task.deadline) }}
+                  </span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>Prioritas: {{ taskPriority(task) }}</span>
               </div>
               <ProgressBar
                 :value="task.progress"

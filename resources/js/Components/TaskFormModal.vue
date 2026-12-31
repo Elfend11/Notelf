@@ -27,9 +27,16 @@ const form = useForm({
   description: '',
   deadline: '',
   status: 'belum',
-  progress: 0,
+  // `progress` adalah properti internal useForm() Inertia (upload progress),
+  // jadi state input memakai nama lain dan dipetakan ke payload lewat transform().
+  progress_value: 0,
   attachment: null,
 });
+
+function taskPayload(data) {
+  const { progress_value, ...rest } = data;
+  return { ...rest, progress: progress_value };
+}
 
 function dateOnly(value) {
   if (!value) return '';
@@ -46,7 +53,7 @@ function fillForm() {
     form.description = t.description || '';
     form.deadline = dateOnly(t.deadline);
     form.status = t.status || 'belum';
-    form.progress = Number(t.progress ?? 0);
+    form.progress_value = Number(t.progress ?? 0);
   } else {
     const defaultCourse = props.defaultCourseId
       ? props.courses.find((course) => String(course.id) === String(props.defaultCourseId))
@@ -58,7 +65,7 @@ function fillForm() {
     form.description = '';
     form.deadline = '';
     form.status = 'belum';
-    form.progress = 0;
+    form.progress_value = 0;
   }
 
   form.attachment = null;
@@ -79,15 +86,15 @@ watch(
 
 function onStatusChange() {
   if (form.status === 'selesai') {
-    form.progress = 100;
+    form.progress_value = 100;
   }
 }
 
 function onProgressInput() {
-  let progress = Number(form.progress);
+  let progress = Number(form.progress_value);
   if (!Number.isFinite(progress)) progress = 0;
   progress = Math.max(0, Math.min(100, Math.round(progress)));
-  form.progress = progress;
+  form.progress_value = progress;
 
   if (progress >= 100) {
     form.status = 'selesai';
@@ -101,7 +108,7 @@ function submit() {
 
   if (props.task?.id) {
     form
-      .transform((data) => ({ ...data, _method: 'put' }))
+      .transform((data) => ({ ...taskPayload(data), _method: 'put' }))
       .post(`/tasks/${props.task.id}`, {
         forceFormData: true,
         preserveScroll: true,
@@ -109,7 +116,7 @@ function submit() {
       });
   } else {
     form
-      .transform((data) => data)
+      .transform((data) => taskPayload(data))
       .post('/tasks', {
         forceFormData: true,
         preserveScroll: true,
@@ -175,10 +182,10 @@ function submit() {
             <p v-if="form.errors.status" class="form-error">{{ form.errors.status }}</p>
           </div>
           <div>
-            <label for="task_progress" class="form-label">Progres: {{ form.progress }}%</label>
+            <label for="task_progress" class="form-label">Progres: {{ form.progress_value }}%</label>
             <input
               id="task_progress"
-              v-model.number="form.progress"
+              v-model.number="form.progress_value"
               type="range"
               min="0"
               max="100"
@@ -188,7 +195,7 @@ function submit() {
             />
             <div class="flex items-center gap-2 mt-1">
               <input
-                v-model.number="form.progress"
+                v-model.number="form.progress_value"
                 type="number"
                 min="0"
                 max="100"

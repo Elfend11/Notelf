@@ -20,7 +20,7 @@
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  gap: var(--space-4);
   padding: var(--space-6) var(--space-4);
   background: var(--bg-glass);
   backdrop-filter: var(--glass-blur);
@@ -30,29 +30,86 @@
 }
 
 .sidebar-nav-section {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--space-5);
 }
 
-.sidebar-nav-section nav {
-  flex: 1;
+.sidebar-brand {
+  flex-shrink: 0;
+  padding: 0 var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sidebar-brand-link {
+  display: block;
+}
+
+.sidebar-nav {
+  flex: 1 1 auto;
   min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
-.sidebar-nav-section nav ul {
-  overflow: hidden;
+.sidebar-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sidebar-nav-link {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  text-align: left;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease-ui), color 150ms var(--ease-ui);
 }
 
 .sidebar-bottom {
   flex-shrink: 0;
-  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
   padding-top: var(--space-4);
   border-top: 1px solid var(--border-subtle);
+}
+
+/* Compact sidebar for short desktop/laptop viewports */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .sidebar {
+    gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .sidebar-nav-section {
+    gap: var(--space-3);
+  }
+
+  .sidebar-brand {
+    padding-bottom: var(--space-3);
+  }
+
+  .sidebar-nav-list {
+    gap: var(--space-1);
+  }
+
+  .sidebar-bottom {
+    padding-top: var(--space-3);
+  }
 }
 
 .mobile-topbar {
@@ -76,6 +133,14 @@
   grid-template-columns: 7fr 5fr;
   gap: var(--space-6);
   align-items: start;
+}
+
+/* Viewport 1024–1199px: sidebar masih tampil sehingga kolom kanan terlalu sempit
+   untuk dua kolom; dashboard ditumpuk satu kolom agar kartu tetap terbaca. */
+@media (max-width: 1199px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .col-primary, .col-secondary {

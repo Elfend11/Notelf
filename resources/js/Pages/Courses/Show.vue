@@ -131,18 +131,18 @@ function dateOnly(value) {
             <ProgressBar :value="task.progress" label="Progres tugas" :status="task.status" />
           </div>
 
-          <div v-if="task.latestLog" class="mt-3 text-xs text-[#3D4F60]">
+          <div v-if="task.latest_log" class="mt-3 text-xs text-[#3D4F60]">
             <span class="font-semibold">Terakhir dikerjakan:</span>
-            <span class="font-mono">{{ dateOnly(task.latestLog.log_date) }}</span>
-            - {{ task.latestLog.activity }}
-            <span v-if="task.latestLog.result" class="block mt-1">
-              <span class="font-semibold">Hasil:</span> {{ task.latestLog.result }}
+            <span class="font-mono">{{ dateOnly(task.latest_log.log_date) }}</span>
+            - {{ task.latest_log.activity }}
+            <span v-if="task.latest_log.result" class="block mt-1">
+              <span class="font-semibold">Hasil:</span> {{ task.latest_log.result }}
             </span>
-            <span v-if="task.latestLog.obstacle" class="block mt-1">
-              <span class="font-semibold">Kendala:</span> {{ task.latestLog.obstacle }}
+            <span v-if="task.latest_log.obstacle" class="block mt-1">
+              <span class="font-semibold">Kendala:</span> {{ task.latest_log.obstacle }}
             </span>
-            <span v-if="task.latestLog.next_plan" class="block mt-1">
-              <span class="font-semibold">Rencana berikutnya:</span> {{ task.latestLog.next_plan }}
+            <span v-if="task.latest_log.next_plan" class="block mt-1">
+              <span class="font-semibold">Rencana berikutnya:</span> {{ task.latest_log.next_plan }}
             </span>
           </div>
         </article>

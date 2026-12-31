@@ -1,5 +1,9 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+
+const page = usePage();
+const flash = computed(() => page.props.flash || {});
 
 const form = useForm({
   email: '',
@@ -22,6 +26,15 @@ function submit() {
         <div class="font-['Space_Grotesk'] text-2xl font-bold text-[#151B22]">NOTELF</div>
         <p class="text-xs text-[#5C6F82]">Your Academic Space.</p>
         <h1 class="mt-5 text-xl font-bold text-[#151B22]">Masuk ke Ruang Akademik</h1>
+      </div>
+
+      <div
+        v-if="flash.status || flash.error"
+        class="alert-banner"
+        :class="flash.error ? 'alert-error' : 'alert-success'"
+        role="status"
+      >
+        <span>{{ flash.error || flash.status }}</span>
       </div>
 
       <form @submit.prevent="submit" class="flex flex-col gap-4">

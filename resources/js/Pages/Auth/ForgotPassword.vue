@@ -1,5 +1,9 @@
 <script setup>
-import { Head, Link, useForm } from '@inertiajs/vue3';
+import { computed } from 'vue';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
+
+const page = usePage();
+const flash = computed(() => page.props.flash || {});
 
 const form = useForm({ email: '' });
 </script>
@@ -10,6 +14,15 @@ const form = useForm({ email: '' });
     <div class="w-full max-w-md bg-white/80 backdrop-blur-md border border-[#DCEAF2] rounded-2xl p-8 shadow-sm">
       <h1 class="text-xl font-bold text-[#151B22]">Reset Kata Sandi</h1>
       <p class="mt-1 text-xs text-[#5C6F82]">Masukkan email akunmu untuk menerima tautan reset.</p>
+
+      <div
+        v-if="flash.status || flash.error"
+        class="alert-banner mt-4"
+        :class="flash.error ? 'alert-error' : 'alert-success'"
+        role="status"
+      >
+        <span>{{ flash.error || flash.status }}</span>
+      </div>
 
       <form @submit.prevent="form.post('/forgot-password')" class="mt-5 flex flex-col gap-4">
         <div>

@@ -681,16 +681,24 @@ button {
 
 .card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   margin-bottom: var(--space-4);
 }
 
 .card-header h2 {
+  min-width: 0;
   font-size: var(--text-lg);
   font-weight: 600;
   color: var(--ink-deep);
+  overflow-wrap: anywhere;
+}
+
+.card-header .btn {
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 /* Focus Today Card */
@@ -775,8 +783,16 @@ button {
 }
 
 .focus-task-title {
+  display: block;
   font-weight: 600;
   color: #FFFFFF;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+a.focus-task-title:hover,
+a.focus-task-title:focus-visible {
+  text-decoration: underline;
 }
 
 .focus-task-meta {
@@ -788,11 +804,49 @@ button {
   flex-wrap: wrap;
 }
 
+/* Progress di dalam kartu gelap: label & nilai harus kontras terhadap charcoal */
+.focus-card .progress-label {
+  color: #DCEAF2;
+}
+
+.focus-card .progress-value {
+  color: #FFFFFF;
+}
+
+.focus-card .progress-track {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+
+.focus-card .is-overdue {
+  color: #FCA5A5;
+}
+
+.focus-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-md);
+}
+
+.focus-empty-title {
+  font-family: var(--font-display);
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: #FFFFFF;
+}
+
+.focus-empty-desc {
+  font-size: var(--text-sm);
+  color: #DCEAF2;
+}
+
 .focus-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-top: var(--space-6);
 }
 
 /* Task Card */
@@ -814,14 +868,36 @@ button {
 
 .task-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
 }
 
 .task-card-title {
+  flex: 1 1 12rem;
+  min-width: 0;
   font-weight: 600;
   color: var(--ink-deep);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+a.task-card-title:hover,
+a.task-card-title:focus-visible {
+  text-decoration: underline;
+}
+
+.task-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  flex-shrink: 0;
+}
+
+.task-card-badges .badge {
+  white-space: nowrap;
 }
 
 .task-card-meta {
@@ -831,6 +907,15 @@ button {
   align-items: center;
   gap: var(--space-1);
   flex-wrap: wrap;
+}
+
+.task-card-meta .is-overdue,
+.focus-task-meta .is-overdue {
+  font-weight: 600;
+}
+
+.task-card-meta .is-overdue {
+  color: var(--status-danger);
 }
 
 /* Monthly Summary Tiles */
@@ -845,6 +930,7 @@ button {
 }
 
 .summary-tile {
+  min-width: 0;
   background-color: var(--bg-surface-subtle);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-md);
@@ -853,15 +939,19 @@ button {
 
 .summary-tile-label {
   font-size: var(--text-xs);
+  line-height: 1.3;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
 }
 
 .summary-tile-value {
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;
+  line-height: 1.15;
   color: var(--ink-deep);
   margin-top: var(--space-1);
+  overflow-wrap: anywhere;
 }
 
 .summary-note {
@@ -892,6 +982,7 @@ button {
 
 .schedule-item-main,
 .note-item-main {
+  flex: 1 1 auto;
   min-width: 0;
 }
 
@@ -899,21 +990,63 @@ button {
 .note-item-title {
   font-weight: 600;
   color: var(--ink-deep);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .schedule-item-meta,
 .note-item-meta {
   font-size: var(--text-xs);
   color: var(--text-muted);
+  overflow-wrap: break-word;
+}
+
+.schedule-item-meta .font-mono,
+.note-item-meta .font-mono,
+.task-card-meta .font-mono,
+.focus-task-meta .font-mono {
+  white-space: nowrap;
+}
+
+.schedule-item .badge,
+.note-item .badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+a.schedule-item:hover .schedule-item-title,
+a.schedule-item:focus-visible .schedule-item-title,
+a.note-item:hover .note-item-title,
+a.note-item:focus-visible .note-item-title {
+  text-decoration: underline;
 }
 
 @media (max-width: 767px) {
+  .dashboard-card,
+  .focus-card {
+    padding: var(--space-4);
+  }
+
   .focus-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-2);
+  }
+
+  .focus-stat {
+    padding: var(--space-2);
+  }
+
+  .focus-stat-label {
+    font-size: 0.7rem;
+    line-height: 1.3;
   }
 
   .summary-tiles {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .summary-tile:last-child {
+    grid-column: span 2;
   }
 
   .focus-task {
@@ -922,5 +1055,286 @@ button {
 
   .task-card {
     gap: var(--space-2);
+  }
+}
+
+@media (max-width: 359px) {
+  .focus-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-tiles {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-tile:last-child {
+    grid-column: auto;
+  }
+}
+
+/* Phase 7.2.2 — Monthly Recap responsiveness */
+.recap-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-6);
+}
+
+.recap-month-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.recap-summary-grid {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.recap-breakdown-table-wrap,
+.recap-task-table-wrap {
+  width: 100%;
+}
+
+.recap-breakdown-table,
+.recap-task-table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.recap-breakdown-table th,
+.recap-breakdown-table td {
+  padding: 0.6rem 0.5rem;
+  vertical-align: top;
+}
+
+.recap-col-total {
+  width: 3.25rem;
+}
+
+.recap-col-done {
+  width: 4rem;
+}
+
+.recap-col-progress {
+  width: 8rem;
+}
+
+.recap-breakdown-table .is-num {
+  text-align: right;
+}
+
+.recap-course-link {
+  font-weight: 600;
+  color: var(--ink-deep);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+a.recap-course-link:hover {
+  text-decoration: underline;
+}
+
+.recap-course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.recap-course-meta .is-late {
+  color: var(--status-danger);
+  font-weight: 600;
+}
+
+.recap-progress-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.recap-progress-cell .progress-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.recap-progress-value {
+  flex-shrink: 0;
+  min-width: 2.9rem;
+  text-align: right;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.recap-course-cards {
+  display: none;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.recap-course-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background-color: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.recap-course-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.recap-course-total {
+  flex-shrink: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.recap-course-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.recap-trend-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.recap-trend-card .chart-bars {
+  flex: 1;
+}
+
+.recap-task-table th,
+.recap-task-table td {
+  padding: 0.65rem 0.5rem;
+  vertical-align: middle;
+}
+
+.recap-task-col-title {
+  width: 30%;
+}
+
+.recap-task-col-course {
+  width: 22%;
+}
+
+.recap-task-col-deadline {
+  width: 14%;
+}
+
+.recap-task-col-status {
+  width: 17%;
+}
+
+.recap-task-col-progress {
+  width: 17%;
+}
+
+.recap-task-title,
+.recap-task-course {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.recap-task-deadline {
+  white-space: nowrap;
+}
+
+.recap-task-table .badge {
+  white-space: normal;
+}
+
+.recap-task-cards {
+  display: none;
+}
+
+@media (max-width: 1279px) {
+  .recap-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .recap-summary-grid .stat-card:last-child {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 1023px) {
+  .recap-task-table-wrap {
+    display: none;
+  }
+
+  .recap-task-cards {
+    display: flex;
+  }
+}
+
+@media (max-width: 767px) {
+  .recap-breakdown-table-wrap {
+    display: none;
+  }
+
+  .recap-course-cards {
+    display: flex;
+  }
+
+  .recap-trend-card .chart-bars {
+    gap: var(--space-1);
+  }
+
+  .recap-trend-card .chart-bar-label {
+    font-size: 0.6rem;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 639px) {
+  .recap-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .recap-summary-grid .stat-card:last-child {
+    grid-column: span 2;
+  }
+
+  .recap-month-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+    gap: var(--space-2);
+  }
+
+  .recap-month-nav .badge {
+    order: -1;
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  .recap-month-nav .btn {
+    width: 100%;
+    padding: 0 var(--space-2);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 359px) {
+  .recap-month-nav {
+    grid-template-columns: 1fr;
   }
 }

@@ -21,7 +21,9 @@ function todayString() {
 
 const form = useForm({
   log_date: todayString(),
-  progress: 0,
+  // `progress` adalah properti internal useForm() Inertia (upload progress),
+  // jadi state input memakai nama lain dan dipetakan ke payload lewat transform().
+  progress_value: 0,
   activity: '',
   result: '',
   obstacle: '',
@@ -30,7 +32,7 @@ const form = useForm({
 
 function fillForm() {
   form.log_date = todayString();
-  form.progress = Number(props.task?.progress ?? 0);
+  form.progress_value = Number(props.task?.progress ?? 0);
   form.activity = '';
   form.result = '';
   form.obstacle = '';
@@ -47,18 +49,25 @@ watch(
 );
 
 function clampProgress() {
-  let progress = Number(form.progress);
+  let progress = Number(form.progress_value);
   if (!Number.isFinite(progress)) progress = 0;
-  form.progress = Math.max(0, Math.min(100, Math.round(progress)));
+  form.progress_value = Math.max(0, Math.min(100, Math.round(progress)));
+}
+
+function progressLogPayload(data) {
+  const { progress_value, ...rest } = data;
+  return { ...rest, progress: progress_value };
 }
 
 function submit() {
   if (!props.open || !props.task?.id) return;
 
-  form.post(`/tasks/${props.task.id}/progress-logs`, {
-    preserveScroll: true,
-    onSuccess: () => emit('close'),
-  });
+  form
+    .transform((data) => progressLogPayload(data))
+    .post(`/tasks/${props.task.id}/progress-logs`, {
+      preserveScroll: true,
+      onSuccess: () => emit('close'),
+    });
 }
 </script>
 
@@ -96,10 +105,10 @@ function submit() {
             <p v-if="form.errors.log_date" class="form-error">{{ form.errors.log_date }}</p>
           </div>
           <div>
-            <label for="log_progress_field" class="form-label">Progres Setelah Aktivitas: {{ form.progress }}%</label>
+            <label for="log_progress_field" class="form-label">Progres Setelah Aktivitas: {{ form.progress_value }}%</label>
             <input
               id="log_progress_field"
-              v-model.number="form.progress"
+              v-model.number="form.progress_value"
               type="range"
               min="0"
               max="100"
@@ -109,7 +118,7 @@ function submit() {
             />
             <div class="flex items-center gap-2 mt-1">
               <input
-                v-model.number="form.progress"
+                v-model.number="form.progress_value"
                 type="number"
                 min="0"
                 max="100"

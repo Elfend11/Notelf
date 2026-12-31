@@ -69,19 +69,19 @@ const navItems = [
     <!-- Persistent Desktop Sidebar / Slide-over Mobile Drawer -->
     <aside class="sidebar" :class="{ 'is-open': drawerOpen }" aria-label="Navigasi utama">
       <div class="sidebar-nav-section">
-        <div class="px-3 pb-6 border-b border-[#DCEAF2]">
-          <Link href="/" class="block" @click="drawerOpen = false">
+        <div class="sidebar-brand">
+          <Link href="/" class="sidebar-brand-link" @click="drawerOpen = false">
             <div class="font-['Space_Grotesk'] text-xl font-bold tracking-tight text-[#151B22]">NOTELF</div>
             <div class="text-xs text-[#5C6F82] mt-0.5">Your Academic Space.</div>
           </Link>
         </div>
 
-        <nav class="mt-6" aria-label="Menu akademik">
-          <ul class="flex flex-col gap-2 list-none p-0 m-0">
+        <nav class="sidebar-nav" aria-label="Menu akademik">
+          <ul class="sidebar-nav-list">
             <li v-for="item in navItems" :key="item.key">
               <Link
                 :href="item.href"
-                class="flex items-center min-h-[44px] px-4 rounded-full text-sm transition-colors"
+                class="sidebar-nav-link"
                 :class="activeNav === item.key ? 'nav-link-active' : 'nav-link-idle font-medium'"
                 @click="drawerOpen = false"
               >
@@ -95,7 +95,7 @@ const navItems = [
       <div class="sidebar-bottom">
         <Link
           href="/profile"
-          class="flex items-center min-h-[44px] px-4 rounded-full text-sm transition-colors"
+          class="sidebar-nav-link"
           :class="activeNav === 'profil' ? 'nav-link-active' : 'nav-link-idle font-medium'"
           @click="drawerOpen = false"
         >
@@ -105,7 +105,7 @@ const navItems = [
           href="/logout"
           method="post"
           as="button"
-          class="flex items-center min-h-[44px] px-4 rounded-full text-sm font-medium text-left nav-link-idle transition-colors"
+          class="sidebar-nav-link font-medium nav-link-idle"
           @click="drawerOpen = false"
         >
           Logout

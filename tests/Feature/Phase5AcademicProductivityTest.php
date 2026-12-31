@@ -569,6 +569,99 @@ class Phase5AcademicProductivityTest extends TestCase
         $this->assertSame('2026-12', $fallback['recap']['period']);
     }
 
+    public function test_monthly_recap_handles_empty_all_completed_and_legacy_course_months(): void
+    {
+        $this->travelTo(Carbon::parse('2026-12-15 10:00:00', 'Asia/Makassar'));
+        $user = User::factory()->create();
+
+        // Belum ada tugas dan belum ada mata kuliah sama sekali.
+        $empty = $this->actingAs($user)->get('/recap?month=2025-01');
+        $empty->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->component('Recap/Index')
+            ->where('recap.period', '2025-01')
+            ->where('recap.label', 'Januari 2025')
+            ->where('recap.summary.total', 0)
+            ->where('recap.summary.selesai', 0)
+            ->where('recap.summary.belum', 0)
+            ->where('recap.summary.sedang', 0)
+            ->where('recap.summary.menunggu', 0)
+            ->where('recap.summary.terlambat', 0)
+            ->where('recap.summary.completion_rate', 0)
+            ->where('recap.summary.avg_progress', 0)
+            ->has('recap.by_course', 0)
+            ->has('recap.trend', 6)
+            ->has('tasks', 0)
+        );
+
+        // Semua tugas selesai pada bulan yang dipilih.
+        $course = Course::create(['user_id' => $user->id, 'name' => 'Basis Data']);
+        foreach (['Tugas Satu', 'Tugas Dua'] as $title) {
+            Task::create([
+                'user_id' => $user->id,
+                'course_id' => $course->id,
+                'course_name' => $course->name,
+                'title' => $title,
+                'deadline' => '2026-11-20',
+                'status' => 'selesai',
+                'progress' => 100,
+                'completed_at' => '2026-11-18 10:00:00',
+            ]);
+        }
+
+        $this->actingAs($user)->get('/recap?month=2026-11')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recap.summary.total', 2)
+                ->where('recap.summary.selesai', 2)
+                ->where('recap.summary.belum', 0)
+                ->where('recap.summary.sedang', 0)
+                ->where('recap.summary.menunggu', 0)
+                ->where('recap.summary.terlambat', 0)
+                ->where('recap.summary.completion_rate', 100)
+                ->where('recap.summary.avg_progress', fn ($value) => (float) $value === 100.0)
+                ->where('recap.by_course.0.course_name', 'Basis Data')
+                ->where('recap.by_course.0.total', 2)
+                ->where('recap.by_course.0.selesai', 2)
+                ->where('recap.trend.5.month', '2026-11')
+                ->where('recap.trend.5.total', 2)
+                ->where('recap.trend.5.selesai', 2)
+                ->has('tasks', 2)
+            );
+
+        // Tugas legacy tanpa course_id tetap dikelompokkan berdasarkan course_name.
+        Task::create([
+            'user_id' => $user->id,
+            'course_id' => null,
+            'course_name' => 'Kuliah Umum',
+            'title' => 'Esai Etika',
+            'deadline' => '2026-10-10',
+            'status' => 'belum',
+            'progress' => 0,
+        ]);
+
+        $this->actingAs($user)->get('/recap?month=2026-10')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recap.summary.total', 1)
+                ->where('recap.summary.belum', 1)
+                ->where('recap.summary.selesai', 0)
+                ->where('recap.by_course.0.course_id', null)
+                ->where('recap.by_course.0.course_name', 'Kuliah Umum')
+                ->where('recap.by_course.0.total', 1)
+                ->where('recap.by_course.0.terlambat', 1)
+                ->has('tasks', 1)
+            );
+
+        // Tidak ada aktivitas pada bulan lain.
+        $this->actingAs($user)->get('/recap?month=2026-09')
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('recap.summary.total', 0)
+                ->has('recap.by_course', 0)
+                ->has('tasks', 0)
+            );
+    }
+
     public function test_academic_calendar_builds_schedule_deadline_and_completed_events(): void
     {
         $this->travelTo(Carbon::parse('2026-12-15 10:00:00', 'Asia/Makassar'));
