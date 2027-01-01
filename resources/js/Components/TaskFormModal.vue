@@ -1,6 +1,6 @@
 <script setup>
-import { nextTick, ref, watch } from 'vue';
-import { useForm } from '@inertiajs/vue3';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useForm, usePage } from '@inertiajs/vue3';
 import CoursePicker from '@/Components/CoursePicker.vue';
 
 const props = defineProps({
@@ -12,6 +12,13 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 const fileInput = ref(null);
+const page = usePage();
+const attachmentLimits = computed(() => page.props.attachmentLimits ?? {
+  maxSizeKb: 5120,
+  maxSizeMb: 5,
+  accept: '.jpg,.jpeg,.png,.webp,.pdf',
+});
+const fileError = ref('');
 
 const statusOptions = [
   { value: 'belum', label: 'Belum Dimulai' },
@@ -69,6 +76,7 @@ function fillForm() {
   }
 
   form.attachment = null;
+  fileError.value = '';
   form.clearErrors();
 
   nextTick(() => {
@@ -103,8 +111,29 @@ function onProgressInput() {
   }
 }
 
+function onFileChange(event) {
+  const file = event.target.files?.[0] || null;
+  fileError.value = '';
+  form.clearErrors('attachment');
+
+  if (!file) {
+    form.attachment = null;
+    return;
+  }
+
+  const maxBytes = Number(attachmentLimits.value.maxSizeKb || 5120) * 1024;
+  if (file.size > maxBytes) {
+    fileError.value = `Ukuran lampiran maksimal ${attachmentLimits.value.maxSizeMb ?? 5} MB.`;
+    form.attachment = null;
+    event.target.value = '';
+    return;
+  }
+
+  form.attachment = file;
+}
+
 function submit() {
-  if (!props.open) return;
+  if (!props.open || fileError.value) return;
 
   if (props.task?.id) {
     form
@@ -213,19 +242,21 @@ function submit() {
         </div>
 
         <div>
-          <label for="task_file" class="form-label">Lampiran (JPG/PNG/WEBP/PDF, maks 5MB)</label>
+          <label for="task_file" class="form-label">
+            Lampiran (JPG/PNG/WEBP/PDF, maks {{ attachmentLimits.maxSizeMb }}MB)
+          </label>
           <input
             id="task_file"
             ref="fileInput"
             type="file"
-            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            :accept="attachmentLimits.accept"
             class="text-xs w-full"
-            @change="form.attachment = $event.target.files[0] || null"
+            @change="onFileChange"
           />
           <p v-if="task?.attachments?.length" class="text-xs text-[#5C6F82] mt-1">
             {{ task.attachments.length }} lampiran sudah tersimpan; unggah file baru untuk menambah lampiran.
           </p>
-          <p v-if="form.errors.attachment" class="form-error">{{ form.errors.attachment }}</p>
+          <p v-if="fileError || form.errors.attachment" class="form-error">{{ fileError || form.errors.attachment }}</p>
         </div>
 
         <div class="flex justify-end gap-2 mt-2">

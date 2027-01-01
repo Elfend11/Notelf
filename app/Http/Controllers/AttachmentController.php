@@ -13,12 +13,12 @@ class AttachmentController extends Controller
 {
     use AuthorizesRequests;
 
-    public function show(Attachment $attachment): StreamedResponse
+    public function show(Attachment $attachment, AttachmentStorageService $storage): StreamedResponse
     {
         $this->authorize('view', $attachment);
 
-        $path = 'private/attachments/'.$attachment->stored_name;
-        abort_unless(Storage::disk('local')->exists($path), 404);
+        $path = $storage->pathFor($attachment);
+        abort_if($path === null, 404);
 
         return Storage::disk('local')->download($path, $attachment->original_name, [
             'X-Content-Type-Options' => 'nosniff',

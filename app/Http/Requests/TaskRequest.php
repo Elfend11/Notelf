@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Task;
+use App\Support\AttachmentRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,7 +35,7 @@ class TaskRequest extends FormRequest
             'deadline' => ['required', 'date'],
             'status' => ['nullable', Rule::in(Task::STATUSES)],
             'progress' => ['nullable', 'integer', 'between:0,100'],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'attachment' => AttachmentRules::rules(),
         ];
     }
 
@@ -60,8 +61,8 @@ class TaskRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return array_merge([
             'course_name.required_without' => 'Pilih mata kuliah atau tulis nama mata kuliah baru.',
-        ];
+        ], AttachmentRules::messages());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\AttachmentRules;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -25,6 +26,11 @@ class HandleInertiaRequests extends Middleware
             'flash' => [
                 'status' => fn () => $request->session()->get('status'),
                 'error' => fn () => $request->session()->get('error'),
+            ],
+            'attachmentLimits' => fn () => [
+                'maxSizeKb' => AttachmentRules::maxSizeKb(),
+                'maxSizeMb' => AttachmentRules::maxSizeMb(),
+                'accept' => AttachmentRules::acceptAttribute(),
             ],
         ]);
     }

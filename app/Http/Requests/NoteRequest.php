@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Note;
+use App\Support\AttachmentRules;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,7 @@ class NoteRequest extends FormRequest
             'title' => ['required', 'string', 'max:150'],
             'content' => ['required', 'string', 'max:20000'],
             'note_date' => ['nullable', 'date'],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,pdf', 'max:5120'],
+            'attachment' => AttachmentRules::rules(),
         ];
     }
 
@@ -56,8 +57,8 @@ class NoteRequest extends FormRequest
      */
     public function messages(): array
     {
-        return [
+        return array_merge([
             'course_name.required_without' => 'Pilih mata kuliah atau tulis nama mata kuliah baru.',
-        ];
+        ], AttachmentRules::messages());
     }
 }
