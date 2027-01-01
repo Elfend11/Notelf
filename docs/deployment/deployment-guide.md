@@ -5,7 +5,9 @@ Stack: Laravel 13 (`^13.17`), PHP `^8.3`, Inertia.js (Laravel ^3.8 / Vue ^3.12),
 
 This guide is based on the actual repository configuration. It does not assume a specific hosting provider, control panel, or web server; adapt paths/commands to your environment. Commands are run from the application root unless noted.
 
-> Production deployment was **not** executed during Phase 9. Treat this as a runbook to apply and validate in your target environment. For the audit findings behind these requirements, see `docs/phase-5/phase-9-final-stabilization-report.md`.
+> Production deployment was **not** executed during Phase 9, Phase 10, or Phase 11. Treat this as a runbook to apply and validate in your target environment. For the audit findings behind these requirements, see `docs/phase-5/phase-9-final-stabilization-report.md` and `docs/phase-5/phase-11-production-readiness-remediation-report.md`.
+>
+> Related Phase 11 deployment documents: `docs/deployment/smtp-configuration.md`, `docs/deployment/backup-and-restore.md`, and `docs/deployment/staging-deployment-checklist.md`.
 
 ---
 
@@ -21,7 +23,7 @@ Deployment consists of:
 6. Laravel production caches.
 7. HTTPS, permissions, backup, monitoring, and smoke tests.
 
-The application has **no API routes** and **no queued jobs/events/scheduled commands** in the current code. Therefore no queue worker or cron scheduler is required for current features; password reset mail is sent synchronously by the request using the configured mailer. If you add queued jobs/events or scheduled commands later, see Section 11.
+The application has **no API routes** and **no queued jobs/events/scheduled commands** in the current code. Therefore no queue worker or cron scheduler is required for current features; password reset mail is sent synchronously by the request using the configured mailer. If you add queued jobs/events or scheduled commands later, see Section 10.
 
 ---
 
@@ -34,7 +36,7 @@ The application has **no API routes** and **no queued jobs/events/scheduled comm
   - `pdo_mysql` (for MariaDB/MySQL), `mbstring`, `openssl`, `fileinfo` (upload MIME detection), `ctype`, `tokenizer`, `xml`, `curl`, `zip`.
   - Verify `intl` if your environment uses localized date/number formatting; keep `bcmath`/`sodium` if available/required by your PHP build.
 - `memory_limit`: 128M was used locally; increase if you handle large data sets or larger uploads.
-- Upload limits: see Section 4 — **current PHP CLI has `upload_max_filesize=2M` while app rules/UI say 5MB**.
+- Upload limits: see Section 4 — application default is 5 MB (`ATTACHMENT_MAX_SIZE_KB=5120`). Local PHP CLI uses `upload_max_filesize=2M`, while Phase 13 separately verified a loopback Apache QA vhost at `8M`/`12M`; independently verify the target staging/production SAPI and request-body limits.
 
 ### Database
 
@@ -53,7 +55,7 @@ The application has **no API routes** and **no queued jobs/events/scheduled comm
 - URL rewriting to `public/index.php` for non-file routes (standard Laravel front controller).
 - Deny direct web access to `.env`, `storage/`, `vendor/`, `bootstrap/`, `config/`, `database/`, `routes/`, `tests/`, and dotfiles.
 - Enable HTTPS/TLS for all production traffic.
-- Set server request body limits consistent with PHP upload limits (e.g., Nginx `client_max_body_size`).
+- Set server request body limits consistent with PHP upload limits (e.g., Nginx `client_max_body_size 12m;` or Apache/FPM equivalent) so the web server does not reject valid multipart uploads before PHP/Laravel validation sees them.
 
 ---
 
@@ -106,6 +108,10 @@ MAIL_PASSWORD=<smtp-password>
 MAIL_FROM_ADDRESS=noreply@your-domain.example
 MAIL_FROM_NAME="${APP_NAME}"
 
+# Optional: application attachment limit in KB (default 5120 = 5 MB).
+# Keep in sync with PHP upload_max_filesize/post_max_size and web server body limit.
+# ATTACHMENT_MAX_SIZE_KB=5120
+
 VITE_APP_NAME="${APP_NAME}"
 ```
 
@@ -116,8 +122,9 @@ Notes and cautions:
 - **`APP_TIMEZONE`:** not read from `.env`; `config/app.php` hardcodes `Asia/Makassar`. The dashboard/calendar/stats use `Asia/Makassar` explicitly. Do not expect per-user timezones.
 - **`SESSION_SECURE_COOKIE=true`** requires HTTPS; only leave unset/false for local HTTP development. Consider `SESSION_ENCRYPT=true` for additional session payload protection (framework supports it; not required by app logic).
 - **Session/cache/queue drivers:** `.env.example` defaults to `database`; keep `database` (tables exist via migrations) or switch to a shared store (e.g., Redis) if deploying multiple app nodes; if switching, configure the corresponding service/connection. All app nodes must share session/cache storage when load-balanced.
-- **`FILESYSTEM_DISK=local`:** required for attachments; they are stored privately under `storage/app/private` (effective path currently `storage/app/private/private/attachments`). Do **not** switch to `public`, and do **not** expect attachments to be publicly downloadable — access is authorized through `/attachments/{id}`.
-- **Mail:** production must set a real mailer (`smtp` or provider). Local `.env` uses `MAIL_MAILER=log`; password reset links are then only written to logs and not delivered. Verify sender domain/spam configuration. Note: password reset mail is sent synchronously during the request (no queue), so a slow/unavailable SMTP server can slow/fail the forgot-password request; monitor accordingly.
+- **`FILESYSTEM_DISK=local`:** required for attachments; new uploads are stored privately under `storage/app/private/attachments` (the canonical path from Phase 11). Existing legacy uploads under `storage/app/private/private/attachments` remain readable and deletable through the backward-compatible storage service. Do **not** switch to `public`, and do **not** expect attachments to be publicly downloadable — access is authorized through `/attachments/{id}`. See Section 6.
+- **`ATTACHMENT_MAX_SIZE_KB`:** optional application attachment limit in KB; defaults to `5120` (5 MB) via `config/attachments.php`. Validation and Inertia UI labels read the same value. PHP/SAPI limits are separate and must be aligned (Section 4). If hosting cannot support 5 MB, set `ATTACHMENT_MAX_SIZE_KB=2048` (and rebuild caches) to present and enforce a consistent 2 MB limit.
+- **Mail:** production must set a real mailer (`smtp` or provider). Local `.env` uses `MAIL_MAILER=log`; password reset links are then only written to logs and not delivered. Verify sender domain/TLS/SPF/DKIM/DMARC and monitor failures. See `docs/deployment/smtp-configuration.md` for the full procedure. Note: password reset mail is sent synchronously during the request (no queue), so a slow/unavailable SMTP server can slow/fail the forgot-password request; an SMTP transport exception is not swallowed by the controller and will be logged/returned as a server error.
 - **`LOG_LEVEL`:** set `warning` or `error` in production to reduce log volume and avoid logging detailed debug context. Choose `daily` (rotated via Laravel) or an external channel (`stderr`/`syslog`) suited to your infrastructure. Ensure log directory is writable and monitored/rotation configured.
 - **Broadcasting/AWS/Vite vars:** no broadcasting or S3 usage in current code; AWS vars can remain empty. `VITE_APP_NAME` is optional build-time variable only (if used by frontend; app currently hardcodes its titles).
 - **Database:** set `DB_CONNECTION=mariadb` (or `mysql`), host/port/database/user/password to your provisioned values. `.env.example` defaults to SQLite for local scaffolds; do not assume SQLite in production. SQLite is used by automated tests in-memory.
@@ -127,27 +134,29 @@ Notes and cautions:
 
 ## 4. PHP / Web Server Upload Limits
 
-Current application layer:
+Application layer (updated in Phase 11):
 
-- Validated MIME types for task/note attachments: `jpg, jpeg, png, webp, pdf`.
-- Validation `max:5120` (5 MB) and UI advertises 5 MB.
+- Allowed attachment extensions/MIME types for tasks and notes: `jpg, jpeg, png, webp, pdf`.
+- Limit is configured once in `config/attachments.php` via `ATTACHMENT_MAX_SIZE_KB` (default `5120` KB = 5 MB).
+- `App\Support\AttachmentRules` supplies the same limit to `TaskRequest` and `NoteRequest` and shares the label/accept list through Inertia (`attachmentLimits`), so validation and UI match.
+- Server validation rejects files above the limit, unsupported types, and zero-byte files; PHP-level upload failures (for example `UPLOAD_ERR_INI_SIZE`) are translated into an understandable `attachment` validation message.
+- Client-side file selection also checks the configured limit and blocks oversized selection with a message before submission.
 
-Current local PHP CLI observed:
+Environment alignment required for the default 5 MB application limit:
 
-- `upload_max_filesize = 2M`
-- `post_max_size = 8M`
-- `memory_limit = 128M`
-- `max_file_uploads = 20`
+- `upload_max_filesize = 8M`
+- `post_max_size = 12M` (must be larger than `upload_max_filesize` to allow multipart overhead)
+- Web server request-body limit at least 12M (for example Nginx `client_max_body_size 12m;` or Apache/FPM equivalent)
+- Apply these values to **every** PHP SAPI serving the app (PHP-FPM/Apache/mod_php and CLI tools used for tests), not only CLI. Verify with `php --ini` and `php -i` / a phpinfo probe in the target SAPI.
+- PHP ini changes require a PHP-FPM/Apache/Laragon/web-server reload or restart (and a new terminal for CLI); confirm the reloaded runtime reports the new values before testing.
+- If hosting cannot allow 5 MB, set `ATTACHMENT_MAX_SIZE_KB=2048` in `.env` (and refresh config cache); validation and UI then consistently display and enforce 2 MB.
 
-**Important:** with `upload_max_filesize=2M`, uploads larger than 2 MB will not reach Laravel validation correctly even though the app allows up to 5 MB. Before production:
+Local environment evidence (not staging validation; global PHP/Laragon configuration was **not** modified):
 
-- Recommended alignment for 5 MB app limit:
-  - `upload_max_filesize = 8M`
-  - `post_max_size = 12M` (must be larger than `upload_max_filesize`)
-  - Set the web server's request body limit to at least the same value.
-  - Ensure the same php.ini values apply to the production SAPI (PHP-FPM/Apache module), not just CLI (`php -i` / `php --ini`).
-- Alternative: change the Laravel validation rule and frontend text to `2 MB` (`max:2048`) if hosting cannot allow larger uploads.
-- After applying changes, test real uploads near the limit (e.g., 4–5 MB PDF/image) on the target environment, including success and proper rejection of disallowed types. Phase 9 did **not** verify a real >2 MB upload.
+- PHP CLI remains PHP 8.5.5 with `upload_max_filesize=2M`, `post_max_size=8M`, and `memory_limit=128M`; a 5 MB upload through that CLI SAPI is rejected before Laravel validation.
+- Phase 13 verified a separate loopback-only Apache QA vhost using PHP 8.5.5 FastCGI with `upload_max_filesize=8M` and `post_max_size=12M`. Small, near-limit, exact 5 MiB, one-byte-over, unsupported, and empty uploads were exercised against an isolated QA database and storage. This does not change global PHP/Laragon settings or establish staging/production behavior.
+- The QA-only Apache/PHP configuration is workstation-specific and is intentionally not part of this application repository. Do not copy its paths or settings blindly into another environment.
+- Production/staging must independently verify the actual web SAPI, extensions, request-body limit, and upload boundaries before claiming the 5 MB limit works there.
 
 ---
 
@@ -197,7 +206,7 @@ Notes:
 
 The application writes to:
 
-- `storage/app/private/` — private attachments (effective path currently `storage/app/private/private/attachments` because `config/filesystems.php` local disk root is `storage_path('app/private')` and `AttachmentStorageService` uses relative path `private/attachments`).
+- `storage/app/private/attachments/` — canonical path for new private attachments (`config/filesystems.php` local disk root is `storage_path('app/private')` and `AttachmentStorageService` now uses relative path `attachments`). Legacy files under `storage/app/private/private/attachments/` remain supported for downloads/deletes until optionally migrated. Back up the whole `storage/app/private/` directory.
 - `storage/framework/` (cache, sessions, views, testing if used).
 - `storage/logs/` — `laravel.log` (or configured channel).
 - `bootstrap/cache/` — Laravel package/config/route caches.
@@ -325,6 +334,8 @@ If you add queued jobs/notifications later:
 
 ## 12. Backup & Recovery
 
+Full procedures, secure storage guidance, verification steps, recovery targets, and checklists are documented in **`docs/deployment/backup-and-restore.md`**. Summary:
+
 Back up at minimum:
 
 1. **Database** — logical dump of the production schema/data. Example (adapt binary/credentials):
@@ -335,9 +346,9 @@ Back up at minimum:
      | gzip > "backups/notelf-db-$(date +%Y%m%d-%H%M%S).sql.gz"
    ```
 
-   (Use `mysqldump` equivalently for MySQL; avoid putting passwords in shell history; use a secured option file/credential store.)
+   (Use `mariadb-dump`/`mysqldump` matching the server, avoid putting passwords in shell history; use a secured `--defaults-extra-file` or credential store.)
 
-2. **Private attachments** — archive `storage/app/private/` (includes the current `storage/app/private/private/attachments` path). Database rows and files must be backed up consistently; if a file upload occurs between DB dump and file copy, reconcile or quiesce/write-freeze during backup or accept last-write risk per policy. Keep attachment backups private (they contain user files).
+2. **Private attachments** — archive `storage/app/private/` (this includes both canonical `attachments/` and legacy `private/attachments/` if present). Database rows and files must be backed up consistently; if a file upload occurs between DB dump and file copy, reconcile or quiesce/write-freeze during backup or accept last-write risk per policy. Keep attachment backups private (they contain user files).
 3. **Configuration/secrets** — `.env` (or secret manager entries) stored securely so a restore can reconstruct `APP_KEY`; losing `APP_KEY` invalidates sessions/encrypted cookies.
 
 Recovery outline:
@@ -347,7 +358,7 @@ Recovery outline:
 - Restore database dump into target DB; verify migrations status matches code (`php artisan migrate:status`).
 - Run `npm run build`/ship built assets if `public/build` is not in artifact; rebuild caches (`php artisan optimize:clear`, `php artisan optimize`).
 - Smoke test login, data visibility per user, attachment download, `/up`.
-- Schedule automated backups with retention, monitor failures, and periodically perform a restore drill.
+- Schedule automated backups with retention, monitor failures, and periodically perform a restore drill. No restore has been executed against the development database; use the isolated QA procedure in `backup-and-restore.md`.
 
 ---
 
@@ -368,7 +379,7 @@ Recovery outline:
 
 ## 14. Post-Deploy Smoke Test Checklist
 
-Run on the deployed HTTPS URL after deployment and caching:
+Run on the deployed HTTPS URL after deployment and caching (see also `docs/deployment/staging-deployment-checklist.md` for the complete staging acceptance checklist):
 
 1. `GET /up` returns 200.
 2. Guest visiting `/` redirects to `/login`; login/register pages load with assets (no Vite manifest errors).
@@ -376,12 +387,15 @@ Run on the deployed HTTPS URL after deployment and caching:
 4. Create/edit/delete a course; create schedule (verify conflict validation), task, note; check dashboard/calendar/recap/insights render real data and empty states for a fresh user.
 5. Progress logging updates task progress/status (100% ↔ selesai) and persists.
 6. Attachment upload:
-   - Upload small allowed file (PDF/image) → stored, downloadable by owner, 403 for another user.
-   - Upload near configured max size → verify actual behavior; confirm PHP/web server limits match app promise.
-   - Upload disallowed type (e.g., `.php`) → rejected.
-7. Password reset: request reset link for an existing account; confirm SMTP delivery; complete reset with token; log in with new password.
-8. Security headers/cookies check over HTTPS; confirm `.env`/storage not web-accessible; confirm `APP_DEBUG=false` hides traces on a harmless 404.
-9. Verify logs show no unexpected errors and backup job runs.
+   - Upload small allowed file (PDF/image) → verify stored under `storage/app/private/attachments/`, downloadable by owner with `nosniff`, 403 for another user, and no public URL.
+   - Upload at/near the configured application limit (5 MB default) → verify actual behavior on the target SAPI; confirm PHP/web server limits match the app promise. If target cannot support 5 MB, set `ATTACHMENT_MAX_SIZE_KB=2048`, refresh caches, and verify 2 MB consistently in UI and validation.
+   - Upload files above the limit, empty files, and disallowed types (e.g., `.php`) → rejected with understandable messages.
+   - If legacy files exist under `storage/app/private/private/attachments/`, verify an owner can still download one.
+7. Password reset: request reset link for an existing account; confirm real SMTP delivery (see `docs/deployment/smtp-configuration.md`); complete reset with token; log in with new password; check token expiry/rate-limit behavior and failure logging.
+8. Security headers/cookies check over HTTPS; confirm `.env`/`storage` not web-accessible; confirm `APP_DEBUG=false` hides traces on a harmless 404; confirm `MAIL_MAILER` is not `log` in production.
+9. Verify logs show no unexpected errors and backup job runs; perform the backup integrity/restore verification in `docs/deployment/backup-and-restore.md` on the isolated QA target.
+
+> Phase 11 prepared and locally verified the application-side checks; the deployed/staging items above remain documented-but-not-executed until a staging/production environment is provisioned and authorized.
 
 ---
 
@@ -401,4 +415,12 @@ For subsequent releases:
 
 ## 16. Local Development Note
 
-For local development (not production): `.env` currently points to local MariaDB (`127.0.0.1:3307`, database `notelf_v2`) with `APP_ENV=local`, `APP_DEBUG=true`, `MAIL_MAILER=log`. Use `npm run dev` / `php artisan serve` or `composer run dev` as you prefer. Never reuse local credentials, local `APP_KEY`, or `APP_DEBUG=true` in production. Local PHP CLI upload limit (`2M`) is lower than the app's 5 MB rule; see Section 4.
+For local development (not production): `.env` currently points to local MariaDB (`127.0.0.1:3307`, database `notelf_v2`) with `APP_ENV=local`, `APP_DEBUG=true`, `MAIL_MAILER=log`. Use `npm run dev` / `php artisan serve` or `composer run dev` as you prefer. Never reuse local credentials, local `APP_KEY`, or `APP_DEBUG=true` in production.
+
+Local PHP upload configuration:
+
+- Active PHP CLI is PHP 8.5.5 with `upload_max_filesize=2M`, `post_max_size=8M`, and `memory_limit=128M`; these CLI values were not changed.
+- Phase 13 used a separately configured loopback-only Apache QA vhost with PHP 8.5.5 FastCGI and 8M/12M upload limits. That vhost and its isolated database/storage were used for local-only testing; they are not general Laragon defaults or staging/production evidence.
+- Do not edit global PHP/Laragon settings merely to reproduce the QA test. For CLI-only testing, a per-command `php -d upload_max_filesize=8M -d post_max_size=12M ...` override avoids a global ini change.
+- If local limits cannot be raised, set `ATTACHMENT_MAX_SIZE_KB=2048` in `.env` so validation and UI consistently show/enforce 2 MB. See Section 4 for full alignment and testing requirements.
+- Phase 11 added canonical private attachment storage at `storage/app/private/attachments`; legacy files in `storage/app/private/private/attachments` remain supported through the storage service. No existing attachment files were deleted or moved. The local Phase 12 inventory found eight unmapped orphan PNGs; keep all legacy files untouched pending owner disposition.
