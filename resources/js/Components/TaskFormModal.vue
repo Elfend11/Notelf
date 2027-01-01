@@ -219,7 +219,7 @@ function submit() {
             ref="fileInput"
             type="file"
             accept=".jpg,.jpeg,.png,.webp,.pdf"
-            class="text-xs"
+            class="text-xs w-full"
             @change="form.attachment = $event.target.files[0] || null"
           />
           <p v-if="task?.attachments?.length" class="text-xs text-[#5C6F82] mt-1">

@@ -72,7 +72,7 @@ function remove(schedule) {
         <p v-if="grouped[day].length === 0" class="text-xs text-[#5C6F82]">Tidak ada kelas.</p>
 
         <div v-else class="flex flex-col gap-2.5">
-          <div v-for="item in grouped[day]" :key="item.id" class="p-3 rounded-xl bg-[#EEF4F8] flex items-start justify-between gap-3">
+          <div v-for="item in grouped[day]" :key="item.id" class="p-3 rounded-xl bg-[#EEF4F8] flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0">
               <Link
                 v-if="item.course_id"

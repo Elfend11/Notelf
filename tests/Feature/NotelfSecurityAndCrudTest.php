@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Note;
 use App\Models\Schedule;
 use App\Models\Task;
@@ -127,7 +128,7 @@ class NotelfSecurityAndCrudTest extends TestCase
             'attachment' => $pdfFile,
         ])->assertSessionHasNoErrors();
 
-        $attachment = \App\Models\Attachment::first();
+        $attachment = Attachment::first();
         $this->assertNotNull($attachment);
         $this->actingAs($other)->get("/attachments/{$attachment->id}")->assertForbidden();
         $this->actingAs($owner)->get("/attachments/{$attachment->id}")->assertOk();
@@ -213,6 +214,37 @@ class NotelfSecurityAndCrudTest extends TestCase
 
         $this->actingAs($user)->post('/logout')->assertRedirect('/login');
         $this->assertGuest();
+    }
+
+    public function test_guest_auth_endpoints_are_rate_limited(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/forgot-password', ['email' => 'tidak-ada@example.com'])
+                ->assertSessionHasNoErrors();
+        }
+        $this->post('/forgot-password', ['email' => 'tidak-ada@example.com'])->assertStatus(429);
+
+        $resetPayload = [
+            'token' => 'invalid-token',
+            'email' => 'tidak-ada@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ];
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/reset-password', $resetPayload)->assertSessionHasErrors('email');
+        }
+        $this->post('/reset-password', $resetPayload)->assertStatus(429);
+
+        $registerPayload = [
+            'name' => 'User',
+            'email' => 'tidak-valid',
+            'password' => 'short',
+            'password_confirmation' => 'short',
+        ];
+        for ($i = 0; $i < 10; $i++) {
+            $this->post('/register', $registerPayload)->assertSessionHasErrors(['email', 'password']);
+        }
+        $this->post('/register', $registerPayload)->assertStatus(429);
     }
 
     public function test_dashboard_displays_actual_user_data_and_isolates_users(): void

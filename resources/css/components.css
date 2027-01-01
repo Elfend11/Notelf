@@ -604,6 +604,37 @@ button {
   text-overflow: ellipsis;
 }
 
+@media (max-width: 639px) {
+  .calendar-weekday {
+    padding: 0.45rem 0.15rem;
+    font-size: 0.6rem;
+  }
+
+  .calendar-cell {
+    padding: 0.35rem 0.2rem;
+  }
+
+  .calendar-daynum {
+    min-width: 20px;
+    height: 20px;
+    font-size: 0.62rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .calendar-event {
+    padding: 2px 3px;
+    font-size: 0.6rem;
+  }
+
+  .calendar-more {
+    font-size: 0.58rem;
+  }
+}
+
+input[type="file"] {
+  max-width: 100%;
+}
+
 .table-shell {
   width: 100%;
   overflow-x: auto;

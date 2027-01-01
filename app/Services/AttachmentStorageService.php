@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
+use Throwable;
 
 class AttachmentStorageService
 {
@@ -15,17 +17,27 @@ class AttachmentStorageService
         $ext = strtolower($file->getClientOriginalExtension());
         $storedName = Str::uuid()->toString().'.'.$ext;
 
-        Storage::disk('local')->putFileAs('private/attachments', $file, $storedName);
+        $stored = Storage::disk('local')->putFileAs('private/attachments', $file, $storedName);
 
-        return Attachment::create([
-            'user_id' => $userId,
-            'attachable_type' => $attachable->getMorphClass(),
-            'attachable_id' => $attachable->getKey(),
-            'original_name' => $file->getClientOriginalName(),
-            'stored_name' => $storedName,
-            'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
-            'size_bytes' => $file->getSize(),
-        ]);
+        if ($stored === false) {
+            throw new RuntimeException('Gagal menyimpan lampiran.');
+        }
+
+        try {
+            return Attachment::create([
+                'user_id' => $userId,
+                'attachable_type' => $attachable->getMorphClass(),
+                'attachable_id' => $attachable->getKey(),
+                'original_name' => $file->getClientOriginalName(),
+                'stored_name' => $storedName,
+                'mime_type' => $file->getMimeType() ?? 'application/octet-stream',
+                'size_bytes' => $file->getSize(),
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete('private/attachments/'.$storedName);
+
+            throw $exception;
+        }
     }
 
     public function delete(Attachment $attachment): void

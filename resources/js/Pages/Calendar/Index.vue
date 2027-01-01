@@ -106,6 +106,11 @@ function formatShort(value) {
   return `${dayNames[date.getDay()]} ${date.getDate()}`;
 }
 
+function formatShortCompact(value) {
+  const date = parseDate(value);
+  return `${dayNames[date.getDay()].slice(0, 3)} ${date.getDate()}`;
+}
+
 function selectDay(day) {
   selectedDate.value = day;
   selectedEvent.value = null;
@@ -145,7 +150,7 @@ function typeBadgeClass(type) {
         <p class="text-sm text-[#5C6F82]">Jadwal kuliah, tenggat tugas, dan tanggal selesai dalam satu tampilan.</p>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <Link :href="`/calendar?month=${prevMonth}`" class="btn btn-secondary text-xs">← Bulan Sebelumnya</Link>
         <span class="badge badge-ice font-semibold">{{ monthLabel }}</span>
         <Link :href="`/calendar?month=${nextMonth}`" class="btn btn-secondary text-xs">Bulan Berikutnya →</Link>
@@ -153,7 +158,7 @@ function typeBadgeClass(type) {
     </section>
 
     <section class="flex flex-wrap items-center justify-between gap-3 mb-4">
-      <div class="flex items-center gap-2" role="tablist" aria-label="Mode tampilan kalender">
+      <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Mode tampilan kalender">
         <button
           v-for="mode in ['month', 'week', 'day']"
           :key="mode"
@@ -180,7 +185,10 @@ function typeBadgeClass(type) {
         <!-- Month View -->
         <div v-if="viewMode === 'month'" class="calendar-scroll">
           <div class="calendar-grid">
-            <div v-for="weekday in weekdays" :key="weekday" class="calendar-weekday">{{ weekday }}</div>
+            <div v-for="weekday in weekdays" :key="weekday" class="calendar-weekday" :aria-label="weekday">
+              <span class="hidden sm:inline">{{ weekday }}</span>
+              <span class="sm:hidden">{{ weekday.slice(0, 3) }}</span>
+            </div>
 
             <div
               v-for="day in gridDays"
@@ -221,8 +229,9 @@ function typeBadgeClass(type) {
         <!-- Week View -->
         <div v-else-if="viewMode === 'week'" class="calendar-scroll">
           <div class="calendar-grid">
-            <div v-for="day in weekDays" :key="day" class="calendar-weekday">
-              {{ formatShort(day) }}
+            <div v-for="day in weekDays" :key="day" class="calendar-weekday" :aria-label="formatLong(day)">
+              <span class="hidden sm:inline">{{ formatShort(day) }}</span>
+              <span class="sm:hidden">{{ formatShortCompact(day) }}</span>
             </div>
 
             <div
